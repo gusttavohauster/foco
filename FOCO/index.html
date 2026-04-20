@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0d0d">
+  <meta name="description" content="Gamificação de rotina para TDAH">
+
+  <!-- PWA / iOS -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="FOCO">
+  <link rel="apple-touch-icon" href="icon-192.svg">
+
+  <link rel="manifest" href="manifest.json">
+  <title>FOCO</title>
+
+  <!-- Google Fonts: Syne + Space Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ══════════════════════════════════════════
+       HEADER — XP bar sempre visível
+       ══════════════════════════════════════════ -->
+  <header id="app-header">
+    <div class="header-top">
+      <div class="level-info">
+        <span class="level-badge" id="lvl-badge">Nv.1</span>
+        <span class="level-name"  id="lvl-name">Iniciante</span>
+      </div>
+      <div class="streak-info">
+        <span class="streak-icon">🔥</span>
+        <span id="streak-val" class="streak-zero">0</span>
+      </div>
+    </div>
+
+    <div class="xp-bar-wrap">
+      <div class="xp-bar-fill" id="xp-fill"></div>
+    </div>
+
+    <div class="xp-row">
+      <span class="xp-label accent mono" id="xp-cur">0 XP</span>
+      <span class="xp-label mono"        id="xp-nxt">/ 200 XP</span>
+    </div>
+  </header>
+
+  <!-- Toast de XP -->
+  <div class="xp-toast" id="xp-toast"></div>
+
+  <!-- Confetti -->
+  <div id="confetti-wrap"></div>
+
+  <!-- ══════════════════════════════════════════
+       OVERLAY — Level Up
+       ══════════════════════════════════════════ -->
+  <div class="overlay" id="overlay-lu">
+    <div class="overlay-card">
+      <div class="overlay-big-icon">⚡</div>
+      <div class="overlay-title">NÍVEL ACIMA!</div>
+      <div class="overlay-sub" id="lu-level">Nível 2</div>
+      <div class="overlay-main" id="lu-name">Aprendiz</div>
+      <button class="overlay-btn" onclick="closeLevelUp()">Continuar 🚀</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       OVERLAY — Conquista desbloqueada
+       ══════════════════════════════════════════ -->
+  <div class="overlay" id="overlay-badge">
+    <div class="overlay-card">
+      <div class="overlay-big-icon" id="bm-icon">🎯</div>
+      <div class="overlay-title" style="font-size:18px">Conquista Desbloqueada!</div>
+      <div class="overlay-main"  id="bm-name" style="font-size:22px"></div>
+      <div class="overlay-desc"  id="bm-desc"></div>
+      <button class="overlay-btn" onclick="closeBadgeModal()">Incrível! 🎉</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       CONTEÚDO PRINCIPAL
+       ══════════════════════════════════════════ -->
+  <main id="app-main">
+
+    <!-- ─── TAB: HOJE ─────────────────────────── -->
+    <section id="tab-hoje" class="tab-content active">
+
+      <div class="tab-header">
+        <h1 class="tab-title">Hoje</h1>
+        <span class="tab-sub mono" id="today-label"></span>
+      </div>
+
+      <!-- Sumário numérico -->
+      <div class="daily-summary">
+        <div class="sum-item">
+          <span class="sum-val" id="sum-done">0</span>
+          <span class="sum-lbl">feitas</span>
+        </div>
+        <div class="sum-div"></div>
+        <div class="sum-item">
+          <span class="sum-val" id="sum-total">0</span>
+          <span class="sum-lbl">total</span>
+        </div>
+        <div class="sum-div"></div>
+        <div class="sum-item">
+          <span class="sum-val" id="sum-xp">0</span>
+          <span class="sum-lbl">XP hoje</span>
+        </div>
+      </div>
+
+      <!-- Barra de progresso do dia -->
+      <div class="day-progress-wrap">
+        <div class="day-progress-bar">
+          <div class="day-progress-fill" id="day-pct-fill"></div>
+        </div>
+        <div class="day-progress-label mono" id="day-pct-lbl">0% concluído</div>
+      </div>
+
+      <!-- Lista de tarefas (renderizada via JS) -->
+      <div id="tasks-container"></div>
+
+      <!-- Adicionar tarefa customizada -->
+      <div class="add-task-wrap">
+        <button class="btn-add-task" id="btn-add" onclick="showAddForm()">
+          <span style="font-size:18px;font-weight:800">+</span> Adicionar Tarefa
+        </button>
+
+        <div class="add-task-form hidden" id="add-form">
+          <input
+            type="text"
+            class="field-input"
+            id="custom-name"
+            placeholder="Nome da tarefa…"
+            maxlength="60"
+            onkeydown="if(event.key==='Enter')addCustomTask()"
+          >
+          <select class="field-select" id="custom-xp">
+            <option value="10">10 XP — Fácil</option>
+            <option value="20" selected>20 XP — Médio</option>
+            <option value="30">30 XP — Difícil</option>
+            <option value="50">50 XP — Épico</option>
+          </select>
+          <div class="form-btns">
+            <button class="btn-secondary" onclick="hideAddForm()">Cancelar</button>
+            <button class="btn-primary"   onclick="addCustomTask()">Adicionar</button>
+          </div>
+        </div>
+      </div>
+
+    </section><!-- /tab-hoje -->
+
+    <!-- ─── TAB: MISSÕES ──────────────────────── -->
+    <section id="tab-missoes" class="tab-content">
+
+      <div class="tab-header">
+        <h1 class="tab-title">Missões</h1>
+        <span class="tab-sub mono" id="missions-week"></span>
+      </div>
+
+      <div id="missions-container"></div>
+
+    </section><!-- /tab-missoes -->
+
+    <!-- ─── TAB: DASHBOARD ────────────────────── -->
+    <section id="tab-dashboard" class="tab-content">
+
+      <div class="tab-header">
+        <h1 class="tab-title">Dashboard</h1>
+      </div>
+
+      <!-- Grid de estatísticas -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-val" id="stat-tasks">0</span>
+          <span class="stat-lbl">tarefas totais</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-val" id="stat-xp">0</span>
+          <span class="stat-lbl">XP total</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-val" id="stat-streak">0</span>
+          <span class="stat-lbl">maior streak</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-val" id="stat-rate">0%</span>
+          <span class="stat-lbl">taxa semanal</span>
+        </div>
+      </div>
+
+      <!-- Gráfico de barras — últimos 7 dias -->
+      <div class="card" style="padding-bottom:14px">
+        <div class="card-title">Últimos 7 dias — XP por dia</div>
+        <svg id="xp-chart" height="120"></svg>
+        <div id="chart-labels" class="chart-labels"></div>
+      </div>
+
+      <!-- Conquistas -->
+      <div class="card">
+        <div class="card-title">Conquistas</div>
+        <div class="badges-grid" id="badges-grid"></div>
+      </div>
+
+    </section><!-- /tab-dashboard -->
+
+  </main>
+
+  <!-- ══════════════════════════════════════════
+       BOTTOM NAV
+       ══════════════════════════════════════════ -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="hoje"      onclick="switchTab('hoje')">
+      <span class="nav-ico">☀️</span>
+      <span class="nav-lbl">Hoje</span>
+    </button>
+    <button class="nav-btn" data-tab="missoes"   onclick="switchTab('missoes')">
+      <span class="nav-ico">🎯</span>
+      <span class="nav-lbl">Missões</span>
+    </button>
+    <button class="nav-btn" data-tab="dashboard" onclick="switchTab('dashboard')">
+      <span class="nav-ico">📊</span>
+      <span class="nav-lbl">Dashboard</span>
+    </button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>
